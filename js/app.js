@@ -8,7 +8,22 @@
   const pct = d => { const p = P(d.id); return Math.round((p.parts.filter(k => d.parts[k]).length / Object.keys(d.parts).length * 25) + (p.miss.filter(i => i < d.missions.length).length / d.missions.length * 40) + Math.min(p.exam / 80, 1) * 35); };
 
   let sim = null, run = null;
-  const mount = (d, host) => { sim?.destroy?.(); snd.hush(); host.innerHTML = ''; sim = d.create(host); return sim; };
+  const mount = (d, host) => { sim?.destroy?.(); snd.hush(); host.innerHTML = '<div class="fit"></div>'; sim = d.create(host.firstChild); fit(host); return sim; };
+  /* Desktop: scale the whole unit so it always fits the window. The size only ever shrinks while a unit is up, so nothing jumps. */
+  const wide = matchMedia('(min-width:941px)'); let ro;
+  function fit(host) {
+    ro?.disconnect(); const f = host.firstChild; let W = 0, H = 0, seen = '';
+    const box = () => { const p = getComputedStyle(host); return [host.clientWidth - parseFloat(p.paddingLeft) * 2, host.clientHeight - parseFloat(p.paddingTop) * 2]; };
+    const place = () => { const [w, h] = box(), k = Math.min(w / W, h / H, 1.5); f.style.transform = `translate(${(w - W * k) / 2}px,${Math.max(0, (h - H * k) / 2)}px) scale(${k})`; };
+    const full = () => {
+      if (!wide.matches) { f.style.cssText = ''; W = 0; return; }
+      const [w, h] = box(); let best = 0; if (w < 50 || h < 50) return;
+      for (const t of [680, 760, 840, 920, 1000, 1100, 1200, 1320]) { f.style.width = t + 'px'; sim?.tick?.(0); if (f.scrollWidth > t + 2) continue; const y = f.offsetHeight, k = Math.min(w / t, h / y); if (k > best * 1.01) { best = k; W = t; H = y; } }
+      f.style.width = W + 'px'; place();
+    };
+    full(); ro = new ResizeObserver(() => { const k = host.clientWidth + 'x' + host.clientHeight; if (k !== seen) { seen = k; full(); } else if (W && f.offsetHeight > H + 1) { H = f.offsetHeight; place(); } });
+    seen = host.clientWidth + 'x' + host.clientHeight; ro.observe(host); ro.observe(f); document.fonts?.ready.then(() => host.isConnected && host.firstChild === f && full());
+  }
   let last = performance.now(), acc = 0;
   function frame(dt) {
     if (sim) sim.tick?.(dt);
@@ -32,7 +47,7 @@
         if (!exam) { now.className = 'now win'; now.innerHTML = `<b>התרגיל הושלם${mistakes ? ` (עם ${mistakes === 1 ? 'טעות אחת' : mistakes + ' טעויות'})` : ' ללא טעויות'}</b><p>${m.end || ''}</p>`; }
         return onDone(true, mistakes);
       }
-      const x = m.steps[i]; x.on?.(s); draw(x);
+      const x = m.steps[i]; x.on?.(s); draw(x); now.scrollTop = 0; const sd = now.closest('.side'); if (sd) sd.scrollTop = 0;
     }
     function draw(x) {
       const quiet = exam && x.ok;
@@ -75,7 +90,7 @@
     app.innerHTML = `<section class="bridge">${BRIDGE}<div class="ttl"><h1>כל הגשר, לפי חומר הכיתה</h1><p>15 תחנות. בחר אחת, למד מה עושה כל לחצן, הפעל אותו במשימות והיבחן.</p></div>
       <div class="console"><div>${DEV.map(d => `<a class="mini" href="#${d.id}">${d.art}<b>${d.name}</b><small>${d.short}</small><i title="התקדמות ${pct(d)}%"><u style="width:${pct(d)}%"></u></i></a>`).join('')}</div></div></section>
       <section class="how"><div><h2>איך מתרגלים</h2><ol>
-      <li><b>לימוד.</b> לחץ על כל חלק במכשיר כדי לקבל הסבר, וקרא את התמצית שמתחתיו. המכשיר עובד גם כאן, אז אפשר לשחק חופשי.</li>
+      <li><b>לימוד.</b> לחץ על כל חלק במכשיר כדי לקבל הסבר, והמכשיר עובד גם כאן, אז אפשר לשחק חופשי. ההסברים מהכיתה נמצאים בלשונית "חומר לימוד".</li>
       <li><b>תרגול.</b> משימות שלב אחר שלב. הסימולטור בודק מה עשית בפועל: איזה ערוץ, איזה טווח, לאיזה כיוון הגעת.</li>
       <li><b>מבחן.</b> שאלות עיוניות ומשימות הפעלה בלי הוראות. ציון עובר: 80.</li></ol>
       <p>כפתורים סיבוביים: גרור, גלגל, או לחץ בצד ימין או שמאל של הכפתור.</p></div>
@@ -83,19 +98,19 @@
   }
 
   function frameFor(d, tab) {
-    const T = [['', 'לימוד'], ['-practice', 'תרגול'], ['-exam', 'מבחן']];
-    app.innerHTML = `<div class="dh"><h1>${d.title}</h1><p>${d.intro}</p><nav class="tabs" aria-label="מצב">${T.map(([k, n]) => `<a href="#${d.id}${k}"${k === tab ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav></div><div id="body"></div>`;
+    document.body.classList.toggle('fixed', tab !== '-notes' && tab !== '-exam');
+    const T = [['', 'הכרת המכשיר'], ['-notes', 'חומר לימוד'], ['-practice', 'תרגול'], ['-exam', 'מבחן']];
+    app.innerHTML = `<div class="dh"><h1>${d.name}</h1><nav class="tabs" aria-label="מצב">${T.map(([k, n]) => `<a href="#${d.id}${k}"${k === tab ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav></div><div id="body"></div>`;
     return $('#body');
   }
   function learn(d) {
     const b = frameFor(d, ''), p = P(d.id), names = Object.entries(d.parts);
-    b.innerHTML = `<div class="work"><div class="stage hot" id="stage"></div><aside class="side"><h2>הכר את המכשיר</h2><p>לחץ על חלק במכשיר או בחר מהרשימה.</p><div class="chips">${names.map(([k, v]) => `<button data-c="${k}">${v[0]}</button>`).join('')}</div><div class="expl" aria-live="polite"></div></aside></div>
-      <div class="lessons">${d.learn.map(([h, t]) => `<section><h2>${h}</h2>${t}</section>`).join('')}</div>`;
+    b.innerHTML = `<div class="work"><div class="stage hot" id="stage"></div><aside class="side"><div class="expl" aria-live="polite"></div><p>לחץ על חלק במכשיר או בחר מהרשימה.</p><div class="chips">${names.map(([k, v]) => `<button data-c="${k}">${v[0]}</button>`).join('')}</div></aside></div>`;
     const st = $('#stage'); mount(d, st); d.demo?.(sim);
     const show = (k, outline) => {
       if (!d.parts[k]) return;
       $$('.pick', st).forEach(e => e.classList.remove('pick')); if (outline) $(`[data-part="${k}"]`, st)?.classList.add('pick');
-      $('.expl', b).innerHTML = `<h3>${d.parts[k][0]}</h3><p>${d.parts[k][1]}</p>`;
+      $('.expl', b).scrollTop = 0; $('.expl', b).innerHTML = `<h3>${d.parts[k][0]}</h3><p>${d.parts[k][1]}</p>`;
       if (!p.parts.includes(k)) { p.parts.push(k); save(); }
       $$('[data-c]', b).forEach(c => { c.classList.toggle('on', c.dataset.c === k); c.classList.toggle('seen', p.parts.includes(c.dataset.c)); });
     };
@@ -103,13 +118,16 @@
     $('.chips', b).onclick = e => e.target.dataset.c && show(e.target.dataset.c, true);
     show(names[0][0]);
   }
+  function notes(d) {
+    frameFor(d, '-notes').innerHTML = `<div class="lead"><h2>${d.title}</h2><p>${d.intro}</p></div><div class="lessons">${d.learn.map(([h, t]) => `<section><h2>${h}</h2>${t}</section>`).join('')}</div>`;
+  }
   function practice(d, n) {
     const b = frameFor(d, '-practice'), p = P(d.id);
-    b.innerHTML = `<div class="work"><div><div id="bar"></div><div class="stage" id="stage"></div></div><aside class="side"><h2>משימות</h2><ul class="mlist">${d.missions.map((m, i) => `<li><button data-m="${i}">${m.t}</button></li>`).join('')}</ul><div id="sd"></div><button class="btn alt" id="again">התחל את המשימה מחדש</button></aside></div>`;
+    b.innerHTML = `<div class="work"><div class="stage" id="stage"></div><aside class="side"><div id="bar"></div><div id="sd"></div><h2>משימות</h2><ul class="mlist">${d.missions.map((m, i) => `<li><button data-m="${i}">${m.t}</button></li>`).join('')}</ul><button class="btn alt" id="again">התחל את המשימה מחדש</button></aside></div>`;
     let cur;
     const mark = () => $$('.mlist [data-m]', b).forEach(x => { x.classList.toggle('on', +x.dataset.m === cur); x.classList.toggle('done', p.miss.includes(+x.dataset.m)); });
     const go = i => {
-      cur = i; mark(); run?.stop();
+      cur = i; mark(); run?.stop(); $('.side', b).scrollTop = 0;
       mission(d, d.missions[i], { bar: $('#bar'), side: $('#sd') }, $('#stage'), {
         onDone() {
           if (!p.miss.includes(i)) { p.miss.push(i); save(); } mark();
@@ -131,10 +149,10 @@
     const step = () => `<div class="bar"><u style="width:${i / items.length * 100}%"></u></div><p>${i + 1} מתוך ${items.length}</p>`;
     function show() {
       run?.stop(); run = null; if (i >= items.length) return end();
-      const x = items[i];
+      const x = items[i]; document.body.classList.toggle('fixed', !!x.m);
       if (x.m) {
-        b.innerHTML = `<div class="work"><div>${step()}<div id="bar"></div><div class="stage" id="stage"></div></div><aside class="side"><h2>משימת הפעלה</h2><p>${x.m.brief}</p><p>עד 3 טעויות מותרות.</p><div id="sd"></div><button class="btn alt" id="give">ותר על המשימה</button></aside></div>`;
-        const fin = ok => { res.push({ x, ok, w: 2 }); run?.stop(); run = null; sim?.destroy?.(); sim = null; snd.hush(); b.innerHTML = `<div class="quiz">${step()}<h2>${ok ? 'המשימה בוצעה' : 'המשימה לא הושלמה'}</h2><p>הנוהל המלא:</p><ol>${x.m.steps.map(s => `<li>${s.t}</li>`).join('')}</ol><button class="btn" id="nx">המשך</button></div>`; $('#nx').onclick = () => { i++; show(); }; };
+        b.innerHTML = `<div class="work"><div class="stage" id="stage"></div><aside class="side">${step()}<div id="bar"></div><h2>משימת הפעלה</h2><p>עד 3 טעויות מותרות.</p><div id="sd"></div><button class="btn alt" id="give">ותר על המשימה</button></aside></div>`;
+        const fin = ok => { res.push({ x, ok, w: 2 }); run?.stop(); run = null; sim?.destroy?.(); sim = null; snd.hush(); document.body.classList.remove('fixed'); b.innerHTML = `<div class="quiz">${step()}<h2>${ok ? 'המשימה בוצעה' : 'המשימה לא הושלמה'}</h2><p>הנוהל המלא:</p><ol>${x.m.steps.map(s => `<li>${s.t}</li>`).join('')}</ol><button class="btn" id="nx">המשך</button></div>`; $('#nx').onclick = () => { i++; show(); }; };
         mission(x.d, x.m, { bar: $('#bar'), side: $('#sd') }, $('#stage'), { exam: true, onDone: (_, mist) => fin(mist <= 3) });
         $('#give').onclick = () => fin(false); scrollTo(0, 0); return;
       }
@@ -144,6 +162,7 @@
       $('.opts', b).append(...shuffle(bs));
     }
     function end() {
+      document.body.classList.remove('fixed');
       const tot = res.reduce((s, r) => s + r.w, 0), sc = Math.round(res.reduce((s, r) => s + (r.ok ? r.w : 0), 0) / tot * 100), bad = res.filter(r => !r.ok), sec = (Date.now() - t0) / 1000;
       onScore(sc);
       b.innerHTML = `<div class="quiz"><div class="score">${sc}</div><h2>${sc >= 80 ? 'עברת' : 'עוד לא עברת. ציון עובר הוא 80.'}</h2><p>זמן: <bdi>${pad(sec / 60)}:${pad(sec % 60)}</bdi></p><div class="row"><button class="btn" id="re">מבחן חדש</button><a class="btn alt" style="display:inline-flex;align-items:center;text-decoration:none" href="#${back}">חזרה</a></div>${bad.length ? `<h2>לחזור על</h2><ul class="review">${bad.map(r => r.x.m ? `<li><b>${r.x.m.t}</b><br>משימת הפעלה שלא הושלמה.</li>` : `<li><b>${r.x.q[0]}</b><br>תשובה נכונה: ${r.x.q[1][0]}<br>${r.x.q[2]}</li>`).join('')}</ul>` : ''}</div>`;
@@ -160,10 +179,10 @@
     exam($('#body'), shuffle(DEV.flatMap(d => shuffle(d.quiz).slice(0, 2))).map(q => ({ q })), 'מבחן מסכם על כל המכשירים', s => { prog.final = Math.max(prog.final || 0, s); save(); }, 'home');
   }
   function route() {
-    run?.stop(); run = null; sim?.destroy?.(); sim = null; snd.hush();
+    run?.stop(); run = null; sim?.destroy?.(); sim = null; snd.hush(); ro?.disconnect(); document.body.classList.remove('fixed');
     const h = location.hash.slice(1), [id, mode] = h.split('-'), d = DEV.find(x => x.id === id);
     $('#nav').innerHTML = DEV.map(x => `<a href="#${x.id}"${x === d ? ' aria-current="page"' : ''}>${x.name}</a>`).join('') + '<a href="raspan.html">שאלות רספ"ן</a>';
-    if (d) mode === 'practice' ? practice(d) : mode === 'exam' ? devExam(d) : learn(d); else if (h === 'final') finalExam(); else home();
+    if (d) mode === 'practice' ? practice(d) : mode === 'notes' ? notes(d) : mode === 'exam' ? devExam(d) : learn(d); else if (h === 'final') finalExam(); else home();
     const c = $('#nav [aria-current]'); if (c) { const n = $('#nav'); n.scrollLeft += c.getBoundingClientRect().left - n.getBoundingClientRect().left - 40; }
     scrollTo(0, 0);
   }

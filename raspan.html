@@ -67,6 +67,17 @@ pre{direction:ltr;text-align:left;background:var(--pane);border-radius:8px;paddi
 .list .t{font-weight:700;margin:0 0 6px;max-width:none}.list p{max-width:none;margin:4px 0}.list .g{color:var(--ok)}.list .x{color:var(--bad)}.list small{font-size:16px;color:var(--soft)}
 .score{font:700 clamp(72px,16vw,130px)/1 Rubik,Arial;color:var(--acc);font-variant-numeric:tabular-nums}
 .save{background:var(--pane);border-radius:12px;padding:24px}
+/* question screen: the buttons sit at the bottom of the window and never move */
+html{scrollbar-gutter:stable}header{padding-block:3px}header .brand{padding:7px 0}
+body.run{min-height:100dvh}body.run footer{display:none}
+main.q{max-width:900px;padding-top:16px;padding-bottom:0;display:flex;flex-direction:column}
+main.q .bar{margin:8px 0 14px;flex:none}main.q .stem{font-size:clamp(20px,2.2vw,24px);margin-bottom:14px;min-height:2.8em}main.q .meta small{font-size:15px}
+main.q .ans{gap:8px}main.q .ans button{min-height:50px;padding:10px 16px}main.q .ans svg{height:min(150px,20vh)}main.q pre{padding:10px 14px;margin-bottom:12px}
+main.q .fb{min-height:44px;padding-top:8px}main.q .fb .msg{margin:0}main.q .note{margin-top:6px}
+main.q .nav{position:sticky;bottom:0;margin-top:auto;padding:10px 0 12px;background:var(--bg);border-top:1px solid var(--line)}main.q .nav .btn{min-width:110px}
+@media(min-width:1000px){main.q.ex{max-width:1240px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:0 36px}main.q.ex .qq{display:flex;flex-direction:column}main.q.ex .map{grid-template-columns:repeat(5,1fr);align-content:start;margin:0;position:sticky;top:16px}main.q.ex .map button{height:38px}}
+@media(max-width:999px){main.q .qq{flex:1;display:flex;flex-direction:column;min-height:calc(100dvh - 72px)}}
+main.q:not(.ex) .qq{flex:1;display:flex;flex-direction:column}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .2s}}
 </style>
 </head>
@@ -138,7 +149,7 @@ function start(mode, ids, order = S.set.order) {
 const NAME = { all: 'תרגול', exam: 'מבחן 50 שאלות', miss: 'חזרה על טעויות', one: 'שאלה בודדת' };
 let view = 'home', warn = '';
 function go(v) { if (v !== 'run' && S.cur?.mode === 'one') { S.cur = S.hold || null; delete S.hold; save(); } leave = ''; view = v; warn = ''; render(); scrollTo(0, 0); }
-function render() { MAIN.className = view === 'run' ? 'q' : ''; ({ home, run, list, result })[view](); }
+function render() { document.body.classList.toggle('run', view === 'run'); MAIN.className = view === 'run' ? 'q' + (S.cur?.mode === 'exam' ? ' ex' : '') : ''; ({ home, run, list, result })[view](); }
 
 function home() {
   const st = stats(), seen = st.filter(x => x.seen).length, open = st.filter(x => x.open).length, ever = st.filter(x => x.wrong).length, c = S.cur, last = S.exams.at(-1), best = Math.max(...S.exams.map(e => e[1]));
@@ -173,13 +184,13 @@ function run() {
   const c = S.cur; if (!c) return go('home');
   const q = Q[c.ids[c.i] - 1], pick = c.ans[q.n], done = pick !== undefined, ex = c.mode === 'exam', lastQ = c.i === c.ids.length - 1, n = Object.keys(c.ans).length;
   const right = c.ids.filter(i => c.ans[i] === Q[i - 1].a).length;
-  MAIN.innerHTML = `<div class="meta"><span>${NAME[c.mode]}: ${c.i + 1} מתוך ${c.ids.length}</span><span>${ex ? `נענו ${n}` : `נכונות ${right} מתוך ${n}`}</span></div><div class="bar"><i style="width:${(ex ? n : c.i + (done ? 1 : 0)) / c.ids.length * 100}%"></i></div>
-  <h1 class="stem">${he(q.q)}</h1><p class="soft" style="margin:-12px 0 18px">שאלה ${q.n} במסמך</p>${q.pre ? `<pre>${esc(q.pre)}</pre>` : ''}${q.f === 'sart' ? SART : ''}
+  MAIN.innerHTML = `<div class="qq"><div class="meta"><span>${NAME[c.mode]}: ${c.i + 1} מתוך ${c.ids.length} <small>(שאלה ${q.n} במסמך)</small></span><span>${ex ? `נענו ${n}` : `נכונות ${right} מתוך ${n}`}</span></div><div class="bar"><i style="width:${(ex ? n : c.i + (done ? 1 : 0)) / c.ids.length * 100}%"></i></div>
+  <h1 class="stem">${he(q.q)}</h1>${q.pre ? `<pre>${esc(q.pre)}</pre>` : ''}${q.f === 'sart' ? SART : ''}
   ${answers(q, pick, done && !ex)}
-  ${done && !ex ? `<p class="msg ${pick === q.a ? 'good' : 'bad'}" role="status">${pick === q.a ? 'נכון.' : 'טעות. השאלה נוספה לטעויות שלך.'}</p>${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}` : ''}
-  ${warn ? `<p class="msg bad" role="status">${warn}</p>` : ''}
-  <div class="nav">${c.ids.length > 1 ? `<button class="btn" data-act="prev"${c.i ? '' : ' disabled'}>הקודמת</button>` : ''}${lastQ ? '' : `<button class="btn${done || ex ? ' p' : ''}" data-act="next">${done || ex ? 'הבאה' : 'דלג'}</button>`}${ex || lastQ ? `<button class="btn end${lastQ ? ' p' : ''}" data-act="finish">${ex ? 'הגש מבחן' : 'סיום'}</button>` : ''}</div>
-  ${ex ? `<div class="map" style="margin-top:34px">${c.ids.map((k, i) => `<button data-jump="${i}" class="${k in c.ans ? 'a' : ''}${i === c.i ? ' on' : ''}" aria-label="שאלה ${i + 1}, ${k in c.ans ? 'נענתה' : 'ריקה'}">${i + 1}</button>`).join('')}</div>` : ''}`;
+  <div class="fb">${done && !ex ? `<p class="msg ${pick === q.a ? 'good' : 'bad'}" role="status">${pick === q.a ? 'נכון.' : 'טעות. השאלה נוספה לטעויות שלך.'}</p>${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}` : ''}
+  ${warn ? `<p class="msg bad" role="status">${warn}</p>` : ''}</div>
+  <div class="nav">${c.ids.length > 1 ? `<button class="btn" data-act="prev"${c.i ? '' : ' disabled'}>הקודמת</button>` : ''}${lastQ ? '' : `<button class="btn${done || ex ? ' p' : ''}" data-act="next">${done || ex ? 'הבאה' : 'דלג'}</button>`}${ex || lastQ ? `<button class="btn end${lastQ ? ' p' : ''}" data-act="finish">${ex ? 'הגש מבחן' : 'סיום'}</button>` : ''}</div></div>
+  ${ex ? `<div class="map">${c.ids.map((k, i) => `<button data-jump="${i}" class="${k in c.ans ? 'a' : ''}${i === c.i ? ' on' : ''}" aria-label="שאלה ${i + 1}, ${k in c.ans ? 'נענתה' : 'ריקה'}">${i + 1}</button>`).join('')}</div>` : ''}`;
 }
 let lastRun = null;
 function pick(o) {

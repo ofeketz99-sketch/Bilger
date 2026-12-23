@@ -37,11 +37,11 @@
       c.strokeStyle = '#1fa84a'; c.lineWidth = 1; for (let i = 1; i < 5; i++) { c.beginPath(); c.arc(M, M, R * i / 4, 0, 7); c.stroke(); }
       c.save(); c.beginPath(); c.arc(M, M, R, 0, 7); c.clip(); const px = R / s.rng, a0 = (B - 90) * RAD;
       if (h && s.type === 'radar') {
-        const hw = arc(s.dist); c.strokeStyle = '#ffd24a'; c.lineWidth = 6;
+        const hw = arc(s.dist); c.strokeStyle = '#35f552'; c.lineWidth = 6;
         for (let i = 0; i < 12; i++) { const r = (s.dist + i * .64) * px; if (r > R + 5) break; c.globalAlpha = 1 - i * .035; c.beginPath(); c.arc(M, M, r, a0 - hw * RAD, a0 + hw * RAD); c.stroke(); } c.globalAlpha = 1;
       }
       if (h && s.type === 'ais') { const x = M + s.dist * px * Math.cos(a0), y = M + s.dist * px * Math.sin(a0); c.strokeStyle = '#ff4a3a'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 13, 0, 7); c.moveTo(x - 9, y - 9); c.lineTo(x + 9, y + 9); c.moveTo(x + 9, y - 9); c.lineTo(x - 9, y + 9); c.stroke(); txt(c, 'AIS-SART 970121077', clamp(x, 90, S - 90), y + 34, 19, '#ff8a7c', 'center'); }
-      c.strokeStyle = '#ffe9a8'; c.lineWidth = 2; c.beginPath(); c.moveTo(M, M); c.lineTo(M + R * Math.cos(ang), M + R * Math.sin(ang)); c.stroke(); c.restore();
+      c.strokeStyle = '#2fe04a'; c.lineWidth = 2; c.beginPath(); c.moveTo(M, M); c.lineTo(M + R * Math.cos(ang), M + R * Math.sin(ang)); c.stroke(); c.restore();
       txt(c, s.rng + ' NM', 14, 28, 22, '#9cc7d1'); txt(c, s.band + '-BAND', S - 14, 28, 22, '#9cc7d1', 'right'); txt(c, 'RESCUE SHIP', M, S - 6, 17, '#9cc7d1', 'center');
       const on = s.sw !== 'off', blink = s.sw === 'test' ? s.t % .3 < .15 : h ? s.t % .5 < .25 : s.t % 4 < .3; q('led').setAttribute('fill', on && blink ? '#ff5a3a' : '#411'); q('lg').setAttribute('opacity', on && blink ? .55 : 0);
       q('rt').textContent = s.sw.toUpperCase(); q('pin').setAttribute('visibility', s.pin ? 'visible' : 'hidden'); q('ty').textContent = s.type === 'radar' ? 'SART 9 GHz' : 'AIS-SART'; q('dv').textContent = s.dist.toFixed(1) + ' NM';
