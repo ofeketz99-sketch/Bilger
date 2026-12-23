@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>סימולטור מכשירי גשר</title>
+<meta name="claude:search" content="Hebrew training simulator for ship bridge equipment, following a skipper course: GPS, AIS, radar, relative-motion plotting, compasses, echo sounder, speed log, autopilot, wind instrument, VHF radio, DSC, Navtex, EPIRB, SART and the GMDSS system. For each device the learner explores a realistic working unit, runs step-by-step practice missions and takes an exam with theory questions and hands-on tasks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&family=Barlow+Condensed:wght@500;600;700&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home">סימולטור מכשירי גשר</a>
+  <nav id="nav" class="scroll" aria-label="מכשירים"></nav>
+  <button id="mute" class="ghost" aria-pressed="false">צליל פועל</button>
+</header>
+<main id="app"><p class="wait">טוען את הגשר…</p></main>
+<footer>כלי לימוד ותרגול בלבד. המפות סכמטיות, ושמות כלי השיט, מספרי ה-MMSI וההודעות בדויים. אין להשתמש בו לניווט, ואת הנהלים יש לאמת מול חומר הקורס והוראות היצרן.</footer>
+<script src="js/core.js"></script>
+<script src="js/gps.js"></script>
+<script src="js/ais.js"></script>
+<script src="js/radar.js"></script>
+<script src="js/compass.js"></script>
+<script src="js/epirb.js"></script>
+<script src="js/sart.js"></script>
+<script src="js/radio.js"></script>
+<script src="js/navtex.js"></script>
+<script src="js/depth.js"></script>
+<script src="js/log.js"></script>
+<script src="js/pilot.js"></script>
+<script src="js/wind.js"></script>
+<script src="js/plot.js"></script>
+<script src="js/gmdss.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
